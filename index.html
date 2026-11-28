@@ -75,7 +75,7 @@
     <p class="record-meta" style="text-align:center; margin-bottom:16px;">ہر فیکٹری کا الگ اکاؤنٹ، روزانہ پروڈکشن، 5 تاریخ کا حساب اور پی ڈی ایف رپورٹ</p>
     <div class="auth-tabs">
       <button type="button" id="btnShowLogin" class="tab-btn active" onclick="toggleAuthMode('login')">لاگ ان (Login)</button>
-      <button type="button" id="btnShowSignup" class="tab-btn" onclick="toggleAuthMode('signup')">نئی فیکٹری سائن اپ</button>
+      <button type="button" id="btnShowSignup" class="tab-btn" onclick="document.getElementById('loginForm').style.display='none';document.getElementById('signupForm').style.display='block';this.classList.add('active');document.getElementById('btnShowLogin').classList.remove('active');">نئی فیکٹری سائن اپ</button>       
     </div>
     <form id="loginForm">
       <div style="margin-bottom:10px;"><label>ای میل ایڈریس</label><input type="email" id="loginEmail" placeholder="example@gmail.com" required /></div>
