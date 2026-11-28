@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>یوسف خان ماربل فیکٹری — لائیو سسٹم</title>
+  <title>ماربل فیکٹری منیجمنٹ سسٹم — کلاؤڈ پورٹل</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -20,6 +20,8 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Nastaliq Urdu", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; line-height: 1.6; }
     .container { max-width: 980px; margin: 0 auto; }
+    .auth-box { max-width: 460px; margin: 36px auto; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
     .header { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .header h1 { margin: 0; font-size: 1.35rem; color: var(--accent); }
     .header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
@@ -36,6 +38,7 @@
     input, select, textarea { width: 100%; background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.95rem; }
     textarea { min-height: 90px; resize: vertical; }
     .btn { background: var(--accent-2); color: #052e16; border: none; border-radius: 10px; padding: 11px 16px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 12px; }
+    .btn-full { width: 100%; }
     .btn-secondary { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .btn-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .btn-danger { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; margin-top: 0; }
@@ -58,16 +61,47 @@
     .lock-box { background: var(--card-2); border: 1px dashed rgba(56, 189, 248, 0.45); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .msg-toast { position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 460px; margin: 0 auto; background: #16a34a; color: #fff; padding: 12px 16px; border-radius: 12px; font-weight: 600; text-align: center; display: none; z-index: 999; }
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+      .status-pill, .tabs, .row-actions, form, #workerFilter, .btn-secondary, .btn-warn, .btn-danger, #toast, #authSection { display: none !important; }
+      .card, .worker-card, .record-item, .stat-box, .settlement-box { background: #ffffff !important; color: #000000 !important; border: 1px solid #cbd5e1 !important; }
+      #tab-summary { display: block !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div id="authSection" class="auth-box">
+    <h1 style="margin:0 0 6px; color:var(--accent); font-size:1.35rem; text-align:center;">ماربل فیکٹری کلاؤڈ سسٹم</h1>
+    <p class="record-meta" style="text-align:center; margin-bottom:16px;">ہر فیکٹری کا الگ اکاؤنٹ، روزانہ پروڈکشن، 5 تاریخ کا حساب اور پی ڈی ایف رپورٹ</p>
+    <div class="auth-tabs">
+      <button type="button" id="btnShowLogin" class="tab-btn active" onclick="toggleAuthMode('login')">لاگ ان (Login)</button>
+      <button type="button" id="btnShowSignup" class="tab-btn" onclick="toggleAuthMode('signup')">نئی فیکٹری سائن اپ</button>
+    </div>
+    <form id="loginForm">
+      <div style="margin-bottom:10px;"><label>ای میل ایڈریس</label><input type="email" id="loginEmail" placeholder="example@gmail.com" required /></div>
+      <div style="margin-bottom:10px;"><label>پاس ورڈ</label><input type="password" id="loginPassword" placeholder="پاس ورڈ لکھیں..." required /></div>
+      <button type="submit" class="btn btn-full">لاگ ان کریں</button>
+      <button type="button" class="btn-secondary btn-full" style="margin-top:8px;" onclick="resetUserPassword()">پاس ورڈ بھول گئے؟ (ری سیٹ لنک بھیجیں)</button>
+    </form>
+    <form id="signupForm" style="display:none;">
+      <div style="margin-bottom:10px;"><label>فیکٹری کا نام</label><input type="text" id="signupFactoryName" placeholder="مثلاً: یوسف خان ماربل فیکٹری" required /></div>
+      <div style="margin-bottom:10px;"><label>شہر / پتہ</label><input type="text" id="signupFactoryLocation" placeholder="مثلاً: شیربرج ملاگوری پشاور" required /></div>
+      <div style="margin-bottom:10px;"><label>ای میل ایڈریس</label><input type="email" id="signupEmail" placeholder="example@gmail.com" required /></div>
+      <div style="margin-bottom:10px;"><label>نیا پاس ورڈ (کم از کم 6 حروف)</label><input type="password" id="signupPassword" minlength="6" placeholder="پاس ورڈ بنائیں..." required /></div>
+      <div style="margin-bottom:10px;"><label>سپروائزر خفیہ پن (4 ہندسے)</label><input type="text" id="signupPin" maxlength="6" value="1234" required /></div>
+      <button type="submit" class="btn btn-full">نئی فیکٹری رجسٹر کریں (Sign Up)</button>
+    </form>
+  </div>
+  <div id="appSection" class="container" style="display:none;">
     <div class="header">
       <div>
-        <h1>یوسف خان ماربل فیکٹری</h1>
-        <p>شیربرج ملاگوری پشاور — روزانہ جمع و ماہانہ 5 تاریخ کا مکمل حساب</p>
+        <h1 id="headerFactoryName">ماربل فیکٹری</h1>
+        <p id="headerFactoryLocation">روزانہ جمع و ماہانہ 5 تاریخ کا مکمل حساب</p>
       </div>
-      <div id="dbStatus" class="status-pill">Firebase کنیکٹ ہو رہا ہے...</div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div id="dbStatus" class="status-pill">لائیو سنک فعال ہے</div>
+        <button type="button" class="btn-danger" onclick="logoutUser()">لاگ آؤٹ</button>
+      </div>
     </div>
     <div class="tabs">
       <button type="button" class="tab-btn active" onclick="switchTab('production', this)">پروڈکشن و مزدور</button>
@@ -77,7 +111,9 @@
     <div id="tab-production" class="panel active">
       <div class="card">
         <h2>مزدوروں کے نام درج کریں (ورٹیکل+اٹھارہ 4 بندے | سیکشن و ریسائز 1 یا 2 بندے)</h2>
-        <p class="record-meta" style="margin-top:0; margin-bottom:12px;">ورٹیکل اور اٹھارہ کا مشترکہ ٹھیکہ 4 بندوں میں تقسیم ہوتا ہے۔ سیکشن اور ریسائز پر اگر 1 مزدور ہو تو پورا کام اسی کو ملتا ہے، اور اگر 2 ہوں تو خود بخود نصف نصف ہو جاتا ہے۔</p>
+        <p class="record-meta" style="margin-top:0; margin-bottom:12px;">
+          ورٹیکل اور اٹھارہ کا مشترکہ ٹھیکہ 4 بندوں میں تقسیم ہوتا ہے۔ سیکشن اور ریسائز پر اگر 1 مزدور ہو تو پورا کام اسی کو ملتا ہے، اور اگر 2 ہوں تو خود بخود نصف نصف ہو جاتا ہے۔
+        </p>
         <div class="grid">
           <div><label>ورٹیکل استاد</label><input type="text" id="slot_vert_ustad" placeholder="نام لکھیں..." /></div>
           <div><label>ورٹیکل ہیلپر</label><input type="text" id="slot_vert_helper" placeholder="نام لکھیں..." /></div>
@@ -129,6 +165,7 @@
           <button type="button" class="btn" style="margin-top:0;" onclick="completeFifthDateSettlement()">5 تاریخ کا مکمل حساب بند / محفوظ کریں</button>
           <button type="button" class="btn-secondary" onclick="copyWhatsappReport()">رپورٹ کاپی کریں</button>
           <button type="button" class="btn-secondary" onclick="shareWhatsappReport()">واٹس ایپ شیئر</button>
+          <button type="button" class="btn-secondary" onclick="printPdfReport()">پی ڈی ایف ڈاؤن لوڈ (PDF)</button>
           <button type="button" class="btn-secondary" onclick="downloadBackup()">بیک اپ ڈاؤن لوڈ (JSON)</button>
         </div>
         <div class="stats">
@@ -169,7 +206,7 @@
       <div class="card">
         <h2>موصولہ خفیہ پیغامات (صرف سپروائزر کے لیے)</h2>
         <div id="supervisorLockBox" class="lock-box">
-          <label>سپروائزر پن کوڈ درج کریں (ڈیفالٹ: 1234)</label>
+          <label>سپروائزر پن کوڈ درج کریں</label>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <input type="password" id="supervisorPinInput" placeholder="پن کوڈ" style="max-width: 180px;" />
             <button type="button" class="btn-secondary" onclick="unlockSecrets()">ان لاک کریں</button>
@@ -185,7 +222,8 @@
   <div id="toast" class="msg-toast"></div>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getDatabase, ref, push, onValue, remove, update, set } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+    import { getDatabase, ref, push, onValue, remove, update, set, off } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     const firebaseConfig = {
       apiKey: "AIzaSyBzL7ToAxAIAdRUY9mhJg_ChTfGjKXmTdY",
       authDomain: "yousaf-khan-marble.firebaseapp.com",
@@ -196,10 +234,6 @@
       appId: "1:348715247959:web:f562d0f778657d6bee3612",
       measurementId: "G-2M87407HCW"
     };
-    const SUPERVISOR_PIN = "1234";
-    const ADVANCE_STORAGE_KEY = "yousaf_marble_worker_advances_v5";
-    const ROSTER_STORAGE_KEY = "yousaf_marble_roster_v5";
-    const CYCLE_STORAGE_KEY = "yousaf_marble_cycle_v5";
     const SLOT_DEFS = [
       { key: "vert_ustad", inputId: "slot_vert_ustad", label: "ورٹیکل استاد", group: "joint4" },
       { key: "vert_helper", inputId: "slot_vert_helper", label: "ورٹیکل ہیلپر", group: "joint4" },
@@ -224,34 +258,157 @@
       SLOT_DEFS.forEach((d) => { s[d.key] = { name: "", startDate: "", endDate: "", active: true, history: [] }; });
       return s;
     }
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+    let currentUid = null;
+    let factoryProfile = { name: "ماربل فیکٹری", location: "پاکستان", pin: "1234" };
     let isUnlocked = false;
     let latestProduction = {};
     let latestSecrets = {};
-    let workerAdvances = JSON.parse(localStorage.getItem(ADVANCE_STORAGE_KEY) || "{}");
-    let rosterData = JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY) || "null") || { slots: createEmptySlots() };
-    rosterData.slots = { ...createEmptySlots(), ...(rosterData.slots || {}) };
-    let cycleData = JSON.parse(localStorage.getItem(CYCLE_STORAGE_KEY) || "null") || { cycleStartDate: getDefaultCycleStart(), fifthStatements: [] };
-    if (!cycleData.cycleStartDate) cycleData.cycleStartDate = getDefaultCycleStart();
-    if (!Array.isArray(cycleData.fifthStatements)) cycleData.fifthStatements = [];
+    let workerAdvances = {};
+    let rosterData = { slots: createEmptySlots() };
+    let cycleData = { cycleStartDate: getDefaultCycleStart(), fifthStatements: [] };
     let latestComputedSnapshot = { cycleStartDate: cycleData.cycleStartDate, totalFeet: 0, totalWage: 0, totalFactoryPayable: 0, totalWorkerOwes: 0, workers: [] };
     let reportText = "";
-    const dateInput = document.getElementById("entryDate");
-    if (dateInput && !dateInput.value) dateInput.value = todayStr;
-    const startInput = document.getElementById("rosterStartDate");
-    if (startInput && !startInput.value) startInput.value = todayStr;
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const prodRef = ref(db, "marbleFactory/production");
-    const secretRef = ref(db, "marbleFactory/secretComplaints");
-    const rosterRef = ref(db, "marbleFactory/roster");
-    const cycleRef = ref(db, "marbleFactory/billingCycle");
-    const statusEl = document.getElementById("dbStatus");
+    let activeRefs = [];
     const toastEl = document.getElementById("toast");
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.style.display = "block";
-      setTimeout(() => { toastEl.style.display = "none"; }, 2800);
+      setTimeout(() 
+                       }, 3000);
     }
+    function basePath() {
+      return `marbleFactories/${currentUid}`;
+    }
+    window.toggleAuthMode = function (mode) {
+      const loginForm = document.getElementById("loginForm");
+      const signupForm = document.getElementById("signupForm");
+      const btnLogin = document.getElementById("btnShowLogin");
+      const btnSignup = document.getElementById("btnShowSignup");
+      if (mode === "signup") {
+        loginForm.style.display = "none";
+        signupForm.style.display = "block";
+        btnLogin.classList.remove("active");
+        btnSignup.classList.add("active");
+      } else {
+        signupForm.style.display = "none";
+        loginForm.style.display = "block";
+        btnSignup.classList.remove("active");
+        btnLogin.classList.add("active");
+      }
+    };
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("signupFactoryName").value.trim();
+      const location = document.getElementById("signupFactoryLocation").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value;
+      const pin = document.getElementById("signupPin").value.trim() || "1234";
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        const uid = cred.user.uid;
+        await set(ref(db, `marbleFactories/${uid}/profile`), { name, location, pin, email, createdAt: new Date().toISOString() });
+        await set(ref(db, `marbleFactories/${uid}/billingCycle`), { cycleStartDate: getDefaultCycleStart(), fifthStatements: [] });
+        showToast("فیکٹری اکاؤنٹ کامیابی سے بن گیا!");
+      } catch (err) {
+        showToast("سائن اپ ایرر: " + (err.message || "دوبارہ کوشش کریں"));
+      }
+    });
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        showToast("خوش آمدید! لاگ ان کامیاب۔");
+      } catch (err) {
+        showToast("ای میل یا پاس ورڈ غلط ہے۔");
+      }
+    });
+    window.resetUserPassword = async function () {
+      const email = document.getElementById("loginEmail").value.trim();
+      if (!email) { showToast("پہلے اوپر ای میل لکھیں۔"); return; }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showToast("پاس ورڈ ری سیٹ لنک ای میل پر بھیج دیا گیا!");
+      } catch {
+        showToast("ری سیٹ ای میل نہیں بھیجی جا سکی۔");
+      }
+    };
+    window.logoutUser = async function () {
+      activeRefs.forEach((r) => off(r));
+      activeRefs = [];
+      await signOut(auth);
+      showToast("لاگ آؤٹ ہو گیا۔");
+    };
+    function bindFactoryData(uid) {
+      activeRefs.forEach((r) => off(r));
+      activeRefs = [];
+      const profileRef = ref(db, `marbleFactories/${uid}/profile`);
+      const prodRef = ref(db, `marbleFactories/${uid}/production`);
+      const secretRef = ref(db, `marbleFactories/${uid}/secretComplaints`);
+      const rosterRef = ref(db, `marbleFactories/${uid}/roster`);
+      const cycleRef = ref(db, `marbleFactories/${uid}/billingCycle`);
+      const advRef = ref(db, `marbleFactories/${uid}/workerAdvances`);
+      activeRefs.push(profileRef, prodRef, secretRef, rosterRef, cycleRef, advRef);q
+      onValue(profileRef, (snap) => {
+        const val = snap.val();
+        if (val) {
+          factoryProfile = { name: val.name || "ماربل فیکٹری", location: val.location || "", pin: val.pin || "1234" };
+          document.getElementById("headerFactoryName").textContent = factoryProfile.name;
+          document.getElementById("headerFactoryLocation").textContent = `${factoryProfile.location} — روزانہ جمع و ماہانہ 5 تاریخ کا مکمل حساب`;
+          computeSummary();
+        }
+      });
+      onValue(advRef, (snap) => {
+        workerAdvances = snap.val() || {};
+        computeSummary();
+      });
+      onValue(cycleRef, (snap) => {
+        const remoteCycle = snap.val();
+        if (remoteCycle) {
+          cycleData = { cycleStartDate: remoteCycle.cycleStartDate || getDefaultCycleStart(), fifthStatements: Array.isArray(remoteCycle.fifthStatements) ? remoteCycle.fifthStatements : [] };
+          computeSummary();
+        }
+      });
+      onValue(rosterRef, (snap) => {
+        const remoteRoster = snap.val();
+        if (remoteRoster && remoteRoster.slots) {
+          rosterData = { slots: { ...createEmptySlots(), ...remoteRoster.slots } };
+        } else {
+          rosterData = { slots: createEmptySlots() };
+        }
+        populateSlotInputs();
+        computeSummary();
+      });
+      onValue(prodRef, (snap) => {
+        document.getElementById("dbStatus").textContent = "لائیو سنک فعال ہے";
+        latestProduction = snap.val() || {};
+        window.renderProduction();
+        computeSummary();
+      });
+      onValue(secretRef, (snap) => {
+        latestSecrets = snap.val() || {};
+        renderSecrets();
+      });
+    }
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUid = user.uid;
+        document.getElementById("authSection").style.display = "none";
+        document.getElementById("appSection").style.display = "block";
+        document.getElementById("entryDate").value = todayStr;
+        document.getElementById("rosterStartDate").value = todayStr;
+        bindFactoryData(user.uid);
+      } else {
+        currentUid = null;
+        isUnlocked = false;
+        document.getElementById("appSection").style.display = "none";
+        document.getElementById("authSection").style.display = "block";
+      }
+    });
     function getSettlementInfo(wage, paid) {
       const diff = Math.round(wage - paid);
       if (diff > 0) return { type: "factory_owes", amount: diff, css: "settle-factory-owes", text: `فیکٹری پر مزدور کے ${diff.toLocaleString()} روپے بقایا (واجب الادا) ہیں` };
@@ -267,14 +424,6 @@
         const slot = rosterData.slots[def.key] || {};
         if (inp) inp.value = slot.name || "";
       });
-    }
-    function persistRoster() {
-      localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(rosterData));
-      set(rosterRef, rosterData).catch(() => {});
-    }
-    function persistCycle() {
-      localStorage.setItem(CYCLE_STORAGE_KEY, JSON.stringify(cycleData));
-      set(cycleRef, cycleData).catch(() => {});
     }
     function isWorkerEligibleOnDate(person, entryDate) {
       if (!person || !person.name) return false;
@@ -325,7 +474,8 @@
       });
       return { feet, wage };
     }
-    window.saveAllSlots = function () {
+    window.saveAllSlots = async function () {
+      if (!currentUid) return;
       const chosenStart = document.getElementById("rosterStartDate").value || "";
       SLOT_DEFS.forEach((def) => {
         const inp = document.getElementById(def.inputId);
@@ -349,26 +499,25 @@
         }
         rosterData.slots[def.key] = current;
       });
-      persistRoster();
-      computeSummary();
+      await set(ref(db, `${basePath()}/roster`), rosterData);
       showToast("مزدوروں کے نام محفوظ ہو گئے!");
     };
-    window.stopSlotWorker = function (slotKey) {
+    window.stopSlotWorker = async function (slotKey) {
+      if (!currentUid) return;
       const slot = rosterData.slots[slotKey];
       if (!slot || !slot.name) return;
       const stopDateInput = document.getElementById("stopDate-" + slotKey);
-      const stopDate = (stopDateInput && stopDateInput.value) ? stopDateInput.value : todayStr;
-      slot.endDate = stopDate;
+      slot.endDate = (stopDateInput && stopDateInput.value) ? stopDateInput.value : todayStr;
       slot.active = false;
       rosterData.slots[slotKey] = slot;
-      persistRoster();
-      computeSummary();
+      await set(ref(db, `${basePath()}/roster`), rosterData);
       const earned = calculateSlotEarnings(slotKey);
       const paid = Number(workerAdvances[`${slotKey}_${slot.name}`] || 0);
       const settle = getSettlementInfo(earned.wage, paid);
       showToast(`${slot.name} اسٹاپ: ${settle.text}`);
     };
-    window.startNewSlotWorker = function (slotKey) {
+    window.startNewSlotWorker = async function (slotKey) {
+      if (!currentUid) return;
       const nameInput = document.getElementById("newName-" + slotKey);
       const startDateInput = document.getElementById("newStart-" + slotKey);
       const newName = (nameInput ? nameInput.value : "").trim();
@@ -387,17 +536,13 @@
       slot.endDate = "";
       slot.active = true;
       rosterData.slots[slotKey] = slot;
-      persistRoster();
-      populateSlotInputs();
-      computeSummary();
+      await set(ref(db, `${basePath()}/roster`), rosterData);
       showToast(`${newName} کا حساب ${newStart} سے شروع ہو گیا!`);
     };
-    window.completeFifthDateSettlement = function () {
+    window.completeFifthDateSettlement = async function () {
+      if (!currentUid) return;
       const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      const d = now.getDate();
-      const nextFifth = d <= 5 ? new Date(y, m, 5) : new Date(y, m + 1, 5);
+      const nextFifth = now.getDate() <= 5 ? new Date(now.getFullYear(), now.getMonth(), 5) : new Date(now.getFullYear(), now.getMonth() + 1, 5);
       const fifthDateStr = nextFifth.toISOString().split("T")[0];
       const statement = {
         id: "fifth_" + Date.now(),
@@ -414,10 +559,9 @@
       const nextCycleStart = new Date(nextFifth.getFullYear(), nextFifth.getMonth(), nextFifth.getDate() + 1).toISOString().split("T")[0];
       cycleData.cycleStartDate = nextCycleStart;
       workerAdvances = {};
-      localStorage.setItem(ADVANCE_STORAGE_KEY, JSON.stringify(workerAdvances));
-      persistCycle();
-      computeSummary();
-      showToast(`5 تاریخ (${fifthDateStr}) کا مکمل حساب محفوظ ہو گیا! نیا سائیکل ${nextCycleStart} سے شروع۔`);
+      await set(ref(db, `${basePath()}/workerAdvances`), {});
+      await set(ref(db, `${basePath()}/billingCycle`), cycleData);
+      showToast(`5 تاریخ (${fifthDateStr}) کا مکمل حساب محفوظ ہو گیا!`);
     };
     window.switchTab = function (tabName, btnEl) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -427,12 +571,13 @@
     };
     document.getElementById("prodForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!currentUid) return;
       const machine = document.getElementById("machineName").value;
       const entryDate = document.getElementById("entryDate").value || todayStr;
       const feet = parseFloat(document.getElementById("footage").value) || 0;
       const rate = parseFloat(document.getElementById("ratePerFoot").value) || 0;
       const wage = feet * rate;
-      await push(prodRef, { machine, entryDate, feet, rate, wage, createdAt: new Date().toLocaleString("ur-PK") });
+      await push(ref(db, `${basePath()}/production`), { machine, entryDate, feet, rate, wage, createdAt: new Date().toLocaleString("ur-PK") });
       e.target.reset();
       document.getElementById("entryDate").value = entryDate;
       showToast("روزانہ پروڈکشن ریکارڈ جمع ہو گیا!");
@@ -441,7 +586,7 @@
       const box = document.getElementById("fifthHistoryList");
       const list = cycleData.fifthStatements || [];
       if (!list.length) {
-        box.innerHTML = "<p class='record-meta'>ابھی کوئی 5 تاریخ کا حساب بند نہیں کیا گیا۔ جب 5 تاریخ کا حساب مکمل کرنا ہو تو اوپر بٹن دبائیں۔</p>";
+        box.innerHTML = "<p class='record-meta'>ابھی کوئی 5 تاریخ کا حساب بند نہیں کیا گیا۔</p>";
         return;
       }
       box.innerHTML = list.map((st) => {
@@ -459,17 +604,13 @@
               <span>مزدور بقایا: <strong>${Math.round(st.totalWorkerOwes || 0).toLocaleString()} روپے</strong></span>
             </div>
             <div class="record-meta">${wLines || "مزدور کا ریکارڈ موجود نہیں"}</div>
-            <div class="record-meta" style="margin-top:6px;">محفوظ ہونے کا وقت: ${st.closedAt || ""}</div>
           </div>
         `;
       }).join("");
     }
     function computeSummary() {
       const entries = Object.entries(latestProduction).reverse();
-      let totalFeet = 0;
-      let totalWage = 0;
-      let totalFactoryPayable = 0;
-      let totalWorkerOwes = 0;
+      let totalFeet = 0, totalWage = 0, totalFactoryPayable = 0, totalWorkerOwes = 0;
       const byMachine = { "ورٹیکل": 0, "اٹھارہ": 0, "سیکشن": 0, "ریسائز": 0 };
       const slotStats = {};
       SLOT_DEFS.forEach((def) => { slotStats[def.key] = { feet: 0, wage: 0 }; });
@@ -502,16 +643,41 @@
       const jointFeet = (byMachine["ورٹیکل"] || 0) + (byMachine["اٹھارہ"] || 0);
       const secActiveCount = ["section_1", "section_2"].filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], todayStr)).length || 1;
       const resActiveCount = ["resize_1", "resize_2"].filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], todayStr)).length || 1;
-      document.getElementById("cycleInfoBanner").textContent = `موجودہ جمع شدہ سائیکل شروع: ${cycleData.cycleStartDate} — اگلا مکمل تصفیہ ہر مہینے کی 5 تاریخ کو`;
+      document.getElementById("cycleInfoBanner").textContent = `${factoryProfile.name} — موجودہ سائیکل شروع: ${cycleData.cycleStartDate}`;
       document.getElementById("totalFeet").textContent = totalFeet.toLocaleString();
       document.getElementById("totalWage").textContent = Math.round(totalWage).toLocaleString();
       document.getElementById("machineBreakdown").innerHTML = `
         <div class="record-item">
           <div><strong>ورٹیکل + اٹھارہ (مشترکہ ٹھیکہ — 4 حصے)</strong><br/><span class="record-meta">ورٹیکل: ${(byMachine["ورٹیکل"] || 0).toLocaleString()} فٹ | اٹھارہ: ${(byMachine["اٹھارہ"] || 0).toLocaleString()} فٹ</span></div>
-          <div><strong>${jointFeet.toLocaleString()} فٹ</strong> <span class="record-meta">(فی بندہ کل حصہ: ${(jointFeet / 4).toFixed(1)} فٹ)</span></div>
+          <div><strong>${jointFeet.toLocaleString()} فٹ</strong> <span class="record-meta">(فی بندہ: ${(jointFeet / 4).toFixed(1)} فٹ)</span></div>
         </div>
-        <div class="record-item"><span><strong>سیکشن</strong> <span class="record-meta">(فعال مزدور: ${secActiveCount})</span></span><span>${(byMachine["سیکشن"] || 0).toLocaleString()} فٹ</span></div>
-        <div class="record-item"><span><strong>ریسائز</strong> <span class="record-meta">(فعال مزدور: ${resActiveCount})</span></span><span>${(byMachine["ریسائز"] || 0).toLocaleString()} فٹ</span></div>
+        <div class="record-item"><span><strong>سیکشن</strong> <span class="record-meta">(فعال: ${secActiveCount})</span></span><span>${(byMachine["سیکشن"] || 0).toLocaleString()} فٹ</span></div>
+        <div class="record-item"><span><strong>ریسائز</strong> <span class="record-meta">(فعال: ${resActiveCount})</span></spa          activeJoint.forEach((k) => { slotStats[k].feet += feet / divisor; slotStats[k].wage += wage / divisor; });
+        } else if (machine === "سیکشن") {
+          const secKeys = ["section_1", "section_2"];
+          const activeSec = secKeys.filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], entryDate));
+          const divisor = activeSec.length > 0 ? activeSec.length : 1;
+          activeSec.forEach((k) => { slotStats[k].feet += feet / divisor; slotStats[k].wage += wage / divisor; });
+        } else if (machine === "ریسائز") {
+          const resKeys = ["resize_1", "resize_2"];
+          const activeRes = resKeys.filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], entryDate));
+          const divisor = activeRes.length > 0 ? activeRes.length : 1;
+          activeRes.forEach((k) => { slotStats[k].feet += feet / divisor; slotStats[k].wage += wage / divisor; });
+        }
+      });
+      const jointFeet = (byMachine["ورٹیکل"] || 0) + (byMachine["اٹھارہ"] || 0);
+      const secActiveCount = ["section_1", "section_2"].filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], todayStr)).length || 1;
+      const resActiveCount = ["resize_1", "resize_2"].filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], todayStr)).length || 1;
+      document.getElementById("cycleInfoBanner").textContent = `${factoryProfile.name} — موجودہ سائیکل شروع: ${cycleData.cycleStartDate}`;
+      document.getElementById("totalFeet").textContent = totalFeet.toLocaleString();
+      document.getElementById("totalWage").textContent = Math.round(totalWage).toLocaleString();
+      document.getElementById("machineBreakdown").innerHTML = `
+        <div class="record-item">
+          <div><strong>ورٹیکل + اٹھارہ (مشترکہ ٹھیکہ — 4 حصے)</strong><br/><span class="record-meta">ورٹیکل: ${(byMachine["ورٹیکل"] || 0).toLocaleString()} فٹ | اٹھارہ: ${(byMachine["اٹھارہ"] || 0).toLocaleString()} فٹ</span></div>
+          <div><strong>${jointFeet.toLocaleString()} فٹ</strong> <span class="record-meta">(فی بندہ: ${(jointFeet / 4).toFixed(1)} فٹ)</span></div>
+        </div>
+        <div class="record-item"><span><strong>سیکشن</strong> <span class="record-meta">(فعال: ${secActiveCount})</span></span><span>${(byMachine["سیکشن"] || 0).toLocaleString()} فٹ</span></div>
+        <div class="record-item"><span><strong>ریسائز</strong> <span class="record-meta">(فعال: ${resActiveCount})</span></span><span>${(byMachine["ریسائز"] || 0).toLocaleString()} فٹ</span></div>
       `;
       const reportLines = [];
       const snapshotWorkers = [];
@@ -530,14 +696,13 @@
           snapshotWorkers.push({ name: displayName, role: def.label, feet: st.feet, wage: st.wage, paid, settlementText: settle.text });
         }
         const isStopped = Boolean(slot.endDate) || slot.active === false;
-        const statusBadge = isStopped ? `<span class="badge-stopped">کام چھوڑ چکا (آخری تاریخ: ${slot.endDate || "اسٹاپ"})</span>` : `<span class="badge-active">فعال${slot.startDate ? ` (شروع: ${slot.startDate})` : ""}</span>`;
-        const shareNote = def.group === "joint4" ? " (ورٹیکل+اٹھارہ کا 1/4 حصہ)" : ` (${def.group} — فعال مزدوروں پر تقسیم)`;
-        if (slot.name) reportLines.push(`• ${displayName} [${def.label}]: ${st.feet.toFixed(1)} فٹ | اجرت ${Math.round(st.wage).toLocaleString()} | ایڈوانس ${paid.toLocaleString()} | ${settle.text} ${isStopped ? "[اسٹاپ]" : "[فعال]"}`);
-        const pastHtml = hasHistory ? `<div class="record-meta" style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border);"><strong>سابقہ مزدوروں کا تصفیہ:</strong><br/>${slot.history.map(h => `• ${h.name} (${h.startDate || "-"} تا ${h.endDate || "-"}): اجرت ${(h.wage || 0).toLocaleString()} | ایڈوانس ${(h.paid || 0).toLocaleString()} — <strong>${h.settlementText || ""}</strong>`).join("<br/>")}</div>` : "";
+        const statusBadge = isStopped ? `<span class="badge-stopped">کام چھوڑ چکا (${slot.endDate || "اسٹاپ"})</span>` : `<span class="badge-active">فعال${slot.startDate ? ` (${slot.startDate})` : ""}</span>`;
+        if (slot.name) reportLines.push(`• ${displayName} [${def.label}]: ${st.feet.toFixed(1)} فٹ | اجرت ${Math.round(st.wage).toLocaleString()} | ایڈوانس ${paid.toLocaleString()} | ${settle.text}`);
+        const pastHtml = hasHistory ? `<div class="record-meta" style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border);"><strong>سابقہ مزدور:</strong><br/>${slot.history.map(h => `• ${h.name} (${h.startDate || "-"} تا ${h.endDate || "-"}): اجرت ${(h.wage || 0).toLocaleString()} | ایڈوانس ${(h.paid || 0).toLocaleString()} — <strong>${h.settlementText || ""}</strong>`).join("<br/>")}</div>` : "";
         return `
           <div class="worker-card">
             <div class="worker-head">
-              <div><strong style="font-size:1.02rem;">${displayName}</strong><span class="record-meta"> — ${def.label}${shareNote}</span></div>
+              <div><strong style="font-size:1.02rem;">${displayName}</strong><span class="record-meta"> — ${def.label}</span></div>
               ${statusBadge}
             </div>
             <div style="margin-bottom:8px;">
@@ -547,11 +712,10 @@
             </div>
             <div class="settlement-box ${settle.css}">${settle.text}</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
-              <input type="number" min="0" step="1" id="adv-${encodeURIComponent(advKey)}" value="${paid}" style="width:130px; padding:6px 8px;" placeholder="ایڈوانس/ادا" />
+              <input type="number" min="0" step="1" id="adv-${encodeURIComponent(advKey)}" value="${paid}" style="width:130px; padding:6px 8px;" />
               <button type="button" class="btn-secondary" onclick="saveWorkerAdvance('${encodeURIComponent(advKey)}')">ایڈوانس محفوظ</button>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding-top:8px; border-top:1px solid var(--border);">
-              <span class="record-meta">کام چھوڑنے کی تاریخ:</span>
               <input type="date" id="stopDate-${def.key}" value="${slot.endDate || todayStr}" style="width:150px; padding:6px 8px;" />
               <button type="button" class="btn-warn" onclick="stopSlotWorker('${def.key}')">اسٹاپ کریں</button>
               <input type="text" id="newName-${def.key}" placeholder="نئے مزدور کا نام..." style="width:150px; padding:6px 8px;" />
@@ -566,16 +730,16 @@
       document.getElementById("totalWorkerOwes").textContent = totalWorkerOwes.toLocaleString();
       latestComputedSnapshot = { cycleStartDate: cycleData.cycleStartDate, totalFeet, totalWage, totalFactoryPayable, totalWorkerOwes, workers: snapshotWorkers };
       renderFifthHistory();
-      reportText = `یوسف خان ماربل فیکٹری (سائیکل شروع: ${cycleData.cycleStartDate})\nورٹیکل+اٹھارہ مشترکہ: ${jointFeet.toLocaleString()} فٹ\nکل فٹ: ${totalFeet.toLocaleString()} | کل اجرت: ${Math.round(totalWage).toLocaleString()} روپے\nفیکٹری کے ذمے بقایا: ${totalFactoryPayable.toLocaleString()} روپے | مزدوروں کے ذمے بقایا: ${totalWorkerOwes.toLocaleString()} روپے\nمزدور وار حساب:\n${reportLines.join("\n") || "• ابھی کوئی مزدور درج نہیں"}`;
+      reportText = `${factoryProfile.name} (سائیکل: ${cycleData.cycleStartDate})\nکل فٹ: ${totalFeet.toLocaleString()} | کل اجرت: ${Math.round(totalWage).toLocaleString()} روپے\nفیکٹری بقایا: ${totalFactoryPayable.toLocaleString()} | مزدور بقایا: ${totalWorkerOwes.toLocaleString()}\n${reportLines.join("\n")}`;
     }
-    window.saveWorkerAdvance = function (encodedKey) {
+    window.saveWorkerAdvance = async function (encodedKey) {
+      if (!currentUid) return;
       const key = decodeURIComponent(encodedKey);
       const inputEl = document.getElementById("adv-" + encodedKey);
       const amount = parseFloat(inputEl ? inputEl.value : 0) || 0;
       workerAdvances[key] = amount;
-      localStorage.setItem(ADVANCE_STORAGE_KEY, JSON.stringify(workerAdvances));
-      computeSummary();
-      showToast("ایڈوانس / ادائیگی اپڈیٹ ہو گئی۔");
+      await set(ref(db, `${basePath()}/workerAdvances`), workerAdvances);
+      showToast("ایڈوانس / ادائیگی محفوظ ہو گئی۔");
     };
     window.renderProduction = function () {
       const filterEl = document.getElementById("workerFilter");
@@ -590,19 +754,10 @@
         const feet = Number(item.feet || 0);
         const wage = Number(item.wage || 0);
         const d = item.entryDate || todayStr;
-        let shareInfo = "";
-        if (item.machine === "ورٹیکل" || item.machine === "اٹھارہ") shareInfo = `(مشترکہ 4 حصے: ${(feet / 4).toFixed(1)} فٹ / ${Math.round(wage / 4).toLocaleString()} روپے فی بندہ)`;
-        else if (item.machine === "سیکشن") {
-          const cnt = ["section_1", "section_2"].filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], d)).length || 1;
-          shareInfo = `(${cnt} مزدور پر تقسیم: ${(feet / cnt).toFixed(1)} فٹ فی بندہ)`;
-        } else if (item.machine === "ریسائز") {
-          const cnt = ["resize_1", "resize_2"].filter((k) => isWorkerEligibleOnDate(rosterData.slots[k], d)).length || 1;
-          shareInfo = `(${cnt} مزدور پر تقسیم: ${(feet / cnt).toFixed(1)} فٹ فی بندہ)`;
-        }
         return `
           <div class="record-item">
             <div>
-              <strong style="color:#38bdf8">${item.machine || ""}</strong><span class="record-meta">${shareInfo}</span><span class="record-meta"> — تاریخ: ${d}</span><br/>
+              <strong style="color:#38bdf8">${item.machine || ""}</strong><span class="record-meta"> — تاریخ: ${d}</span><br/>
               <span>${feet} فٹ × ${item.rate} روپے = <strong>${wage.toLocaleString()} روپے</strong></span>
               <div class="record-meta">${item.createdAt || ""}</div>
             </div>
@@ -611,31 +766,9 @@
         `;
       }).join("");
     };
-    onValue(cycleRef, (snapshot) => {
-      const remoteCycle = snapshot.val();
-      if (remoteCycle) {
-        cycleData = { cycleStartDate: remoteCycle.cycleStartDate || cycleData.cycleStartDate, fifthStatements: Array.isArray(remoteCycle.fifthStatements) ? remoteCycle.fifthStatements : cycleData.fifthStatements };
-        localStorage.setItem(CYCLE_STORAGE_KEY, JSON.stringify(cycleData));
-        computeSummary();
-      }
-    });
-    onValue(rosterRef, (snapshot) => {
-      const remoteRoster = snapshot.val();
-      if (remoteRoster && remoteRoster.slots) {
-        rosterData = { ...rosterData, ...remoteRoster, slots: { ...createEmptySlots(), ...rosterData.slots, ...remoteRoster.slots } };
-        localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(rosterData));
-        populateSlotInputs();
-        computeSummary();
-      }
-    });
-    onValue(prodRef, (snapshot) => {
-      statusEl.textContent = "لائیو سنک فعال ہے";
-      latestProduction = snapshot.val() || {};
-      window.renderProduction();
-      computeSummary();
-    }, () => { statusEl.textContent = "کنکشن میں مسئلہ"; });
     window.deleteProd = async function (id) {
-      await remove(ref(db, `marbleFactory/production/${id}`));
+      if (!currentUid) return;
+      await remove(ref(db, `${basePath()}/production/${id}`));
       showToast("ریکارڈ حذف کر دیا گیا۔");
     };
     window.copyWhatsappReport = async function () {
@@ -644,25 +777,30 @@
     window.shareWhatsappReport = function () {
       window.open("https://wa.me/?text=" + encodeURIComponent(reportText), "_blank");
     };
+    window.printPdfReport = function () {
+      showToast("پی ڈی ایف تیار ہو رہی ہے — Save as PDF منتخب کریں۔");
+      setTimeout(() => { window.print(); }, 250);
+    };
     window.downloadBackup = function () {
-      const payload = { exportedAt: new Date().toISOString(), billingCycle: cycleData, roster: rosterData, production: latestProduction, workerAdvances, secretComplaints: isUnlocked ? latestSecrets : "Locked" };
+      const payload = { exportedAt: new Date().toISOString(), profile: factoryProfile, billingCycle: cycleData, roster: rosterData, production: latestProduction, workerAdvances, secretComplaints: isUnlocked ? latestSecrets : "Locked" };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `yousaf-khan-marble-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `marble-factory-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("بیک اپ فائل ڈاؤن لوڈ ہو گئی۔");
+      showToast("JSON بیک اپ ڈاؤن لوڈ ہو گیا۔");
     };
     document.getElementById("secretForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!currentUid) return;
       const dept = document.getElementById("secretDept").value;
       const sender = document.getElementById("secretSender").value.trim() || "گمنام";
       const message = document.getElementById("secretText").value.trim();
-      await push(secretRef, { dept, sender, message, status: "زیرِ غور", createdAt: new Date().toLocaleString("ur-PK") });
+      await push(ref(db, `${basePath()}/secretComplaints`), { dept, sender, message, status: "زیرِ غور", createdAt: new Date().toLocaleString("ur-PK") });
       e.target.reset();
-      showToast("خفیہ پیغام سپروائزر تک پہنچا دیا گیا!");
+      showToast("خفیہ پیغام محفوظ ہو گیا!");
     });
     function renderSecrets() {
       const el = document.getElementById("secretList");
@@ -689,14 +827,14 @@
       }).join("");
     }
     window.toggleSecretStatus = async function (id, currentStatus) {
-      if (!isUnlocked) return;
+      if (!isUnlocked || !currentUid) return;
       const nextStatus = currentStatus === "دیکھی جا چکی" ? "زیرِ غور" : "دیکھی جا چکی";
-      await update(ref(db, `marbleFactory/secretComplaints/${id}`), { status: nextStatus });
+      await update(ref(db, `${basePath()}/secretComplaints/${id}`), { status: nextStatus });
       showToast(`اسٹیٹس "${nextStatus}" کر دیا گیا۔`);
     };
     window.unlockSecrets = function () {
       const val = document.getElementById("supervisorPinInput").value.trim();
-      if (val === SUPERVISOR_PIN) {
+      if (val === factoryProfile.pin) {
         isUnlocked = true;
         document.getElementById("supervisorLockBox").style.display = "none";
         document.getElementById("supervisorUnlockedControls").style.display = "block";
@@ -711,14 +849,11 @@
       document.getElementById("supervisorUnlockedControls").style.display = "none";
       renderSecrets();
     };
-    onValue(secretRef, (snapshot) => { latestSecrets = snapshot.val() || {}; renderSecrets(); });
     window.deleteSecret = async function (id) {
-      if (!isUnlocked) return;
-      await remove(ref(db, `marbleFactory/secretComplaints/${id}`));
+      if (!isUnlocked || !currentUid) return;
+      await remove(ref(db, `${basePath()}/secretComplaints/${id}`));
       showToast("پیغام حذف کر دیا گیا۔");
     };
-    populateSlotInputs();
-    computeSummary();
   </script>
 </body>
 </html>
