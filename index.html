@@ -1307,6 +1307,215 @@ setInterval(() => {
   if (typeof currentUid !== "undefined" && currentUid) {
     listenOwnerWorkerEntries();
   }
+}, 2500); // رول/یونٹ کے حساب سے کیٹیگری طے کرنا: joint (ورٹیکل+اٹھارہ)، resize (ریسائز)، section (سیکشن)
+function detectWorkerCategory(unitLabel = "") {
+  const text = String(unitLabel).toLowerCase();
+  if (
+    text.includes("ریسائز") ||
+    text.includes("ریسیس") ||
+    text.includes("resize")
+  ) {
+    return "resize";
+  }
+  if (
+    text.includes("سیکشن") ||
+    text.includes("section")
+  ) {
+    return "section";
+  }
+  // ورٹیکل، اٹھارہ، یا مشترکہ ٹھیکہ
+  return "joint";
+}
+
+function getCategoryLabelUrdu(cat) {
+  if (cat === "resize") return "ریسائز (Resize)";
+  if (cat === "section") return "سیکشن (Section)";
+  return "ورٹیکل + اٹھارہ (مشترکہ ٹھیکہ)";
+}
+
+// کوڈ بناتے وقت رول / کیٹیگری بھی ساتھ محفوظ کرنا
+const _prevSaveWorkerCode = window.saveWorkerAccessCode;
+window.saveWorkerAccessCode = async function () {
+  if (typeof _prevSaveWorkerCode === "function") {
+    await _prevSaveWorkerCode();
+  }
+  try {
+    if (!currentUid) return;
+    const codeEl = document.getElementById("newWorkerCodeInput");
+    const unitEl = document.getElementById("newWorkerUnitInput");
+    const code = codeEl ? codeEl.value.trim().toUpperCase() : "";
+    const unitLabel = unitEl ? unitEl.value.trim() : "";
+    if (code && unitLabel) {
+      const category = detectWorkerCategory(unitLabel);
+      await update(ref(db, `workerCodes/${code}`), { category });
+    }
+  } catch (_) {}
+};
+
+// مزدور کے پورٹل میں اس کی کیٹیگری/رول واضح دکھانا
+const _prevOpenWorkerPortal = window.openWorkerPortal;
+window.openWorkerPortal = async function () {
+  if (typeof _prevOpenWorkerPortal === "function") {
+    await _prevOpenWorkerPortal();
+  }
+  if (activeWorker) {
+    const unitText = activeWorker.unitLabel || activeWorker.role || "";
+    activeWorker.category = activeWorker.category || detectWorkerCategory(unitText);
+    const roleBadge = document.getElementById("wkRoleBadge");
+    if (roleBadge) {
+      roleBadge.textContent = `${unitText || getCategoryLabelUrdu(activeWorker.category)} | ${activeWorker.code}`;
+    }
+  }
+};
+
+// منظور ہونے پر مزدور کے کھاتے + کیٹیگری کے الگ ریکارڈ میں فٹ جمع کرنا
+window.approveWorkerFeet = async function (entryId, workerCode, feetAmount) {
+  if (!currentUid || !entryId || !workerCode) return;
+  const cleanFeet = Number(feetAmount) || 0;
+  if (cleanFeet <= 0) return alert("فٹ کی مقدار درست نہیں۔");
+
+  try {
+    const codeSnap = await get(ref(db, `workerCodes/${workerCode}`));
+    const codeInfo = codeSnap.exists() ? codeSnap.val() : {};
+    const rate = Number(codeInfo.ratePerFoot) || 0;
+    const unitText = codeInfo.unitLabel || codeInfo.role || "";
+    const category = codeInfo.category || detectWorkerCategory(unitText);
+
+    // 1. مزدور کا اپنا کھاتہ (workerSummaries)
+    const sumRef = ref(db, `workerSummaries/${currentUid}/${workerCode}`);
+    const sumSnap = await get(sumRef);
+    const prev = sumSnap.exists() ? sumSnap.val() : { feet: 0, work: 0, advance: 0, net: 0 };
+
+    const newFeet = (Number(prev.feet) || 0) + cleanFeet;
+    const addedWork = cleanFeet * rate;
+    const newWork = (Number(prev.work) || 0) + addedWork;
+    const adv = Number(prev.advance) || 0;
+    const newNet = newWork - adv;
+
+    await set(sumRef, {
+      ...prev,
+      workerName: codeInfo.workerName || prev.workerName || workerCode,
+      unitLabel: unitText,
+      category,
+      feet: newFeet,
+      work: newWork,
+      advance: adv,
+      net: newNet,
+      lastUpdated: Date.now()
+    });
+
+    // 2. الگ الگ فٹ کا حساب: joint (ورٹیکل+اٹھارہ)، resize، section
+    const catRef = ref(db, `categoryFeetTotals/${currentUid}/${category}`);
+    const catSnap = await get(catRef);
+    const prevCat = catSnap.exists() ? catSnap.val() : { totalFeet: 0, totalAmount: 0 };
+
+    await set(catRef, {
+      category,
+      label: getCategoryLabelUrdu(category),
+      totalFeet: (Number(prevCat.totalFeet) || 0) + cleanFeet,
+      totalAmount: (Number(prevCat.totalAmount) || 0) + addedWork,
+      updatedAt: Date.now()
+    });
+
+    // 3. پینڈنگ انٹری کو منظور شدہ مارک کرنا
+    await update(ref(db, `pendingEntries/${currentUid}/${entryId}`), {
+      status: "approved",
+      category,
+      approvedAt: Date.now()
+    });
+
+    alert(`${cleanFeet} فٹ (${getCategoryLabelUrdu(category)}) میں ایڈ ہو گئے ہیں۔`);
+    if (typeof loadOwnerWorkerData === "function") {
+      loadOwnerWorkerData();
+    }
+    renderCategoryFeetBreakdown();
+  } catch (err) {
+    alert("فٹ ایڈ کرنے میں ایرر آیا: " + err.message);
+  }
+};
+
+// الگ الگ حصوں (ورٹیکل+اٹھارہ، ریسائز، سیکشن) کے کل فٹ دکھانا
+function renderCategoryFeetBreakdown() {
+  if (!currentUid) return;
+  const targetBox =
+    document.getElementById("categoryFeetSummaryBox") ||
+    document.getElementById("workerCategoryTotals");
+  if (!targetBox) return;
+
+  onValue(ref(db, `categoryFeetTotals/${currentUid}`), (snap) => {
+    const data = snap.exists() ? snap.val() : {};
+    const jointFeet = Number(data.joint?.totalFeet) || 0;
+    const resizeFeet = Number(data.resize?.totalFeet) || 0;
+    const sectionFeet = Number(data.section?.totalFeet) || 0;
+
+    targetBox.innerHTML = `
+      <div class="record-item" style="padding:10px; margin-top:8px;">
+        <div><strong>ورٹیکل + اٹھارہ (مشترکہ ٹھیکہ):</strong> ${jointFeet} فٹ</div>
+        <div><strong>ریسائز (Resize):</strong> ${resizeFeet} فٹ</div>
+        <div><strong>سیکشن (Section):</strong> ${sectionFeet} فٹ</div>
+      </div>
+    `;
+  });
+}
+
+// لائیو پینڈنگ انٹریز سننا
+function listenOwnerWorkerEntries() {
+  if (!currentUid) return;
+
+  renderCategoryFeetBreakdown();
+
+  const pendingBox =
+    document.getElementById("ownerPendingFeetList") ||
+    document.getElementById("pendingFeetList") ||
+    document.getElementById("workerPendingList");
+
+  if (pendingBox) {
+    onValue(ref(db, `pendingEntries/${currentUid}`), (pSnap) => {
+      if (!pSnap.exists()) {
+        pendingBox.innerHTML = `<p style="color:var(--muted);">منظوری کے لیے کوئی نیا فٹ نہیں آیا۔</p>`;
+        return;
+      }
+
+      const entries = Object.entries(pSnap.val())
+        .filter(([, item]) => item && (!item.status || item.status === "pending"))
+        .reverse();
+
+      if (!entries.length) {
+        pendingBox.innerHTML = `<p style="color:var(--muted);">تمام بھیجے گئے فٹ چیک کیے جا چکے ہیں۔</p>`;
+        return;
+      }
+
+      pendingBox.innerHTML = entries.map(([entryId, item]) => {
+        const cat = item.category || detectWorkerCategory(item.unitLabel || "");
+        return `
+          <div class="record-item" style="margin-bottom:8px; padding:10px;">
+            <div>
+              <strong>${item.workerName || "مزدور"}</strong> (${item.workerCode || ""}) —
+              <strong style="color:var(--accent);">${item.feet} فٹ</strong>
+              <span style="font-size:0.8rem; color:var(--muted);">[${getCategoryLabelUrdu(cat)}]</span>
+            </div>
+            <div style="font-size:0.82rem; color:var(--muted);">${item.date || ""}${item.note ? ` — ${item.note}` : ""}</div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="button" class="btn" style="padding:6px 14px;"
+                onclick="approveWorkerFeet('${entryId}', '${item.workerCode}', ${Number(item.feet) || 0})">
+                ایڈ کریں
+              </button>
+              <button type="button" class="btn-danger" style="padding:6px 12px;"
+                onclick="rejectWorkerFeet('${entryId}')">
+                رد کریں
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    });
+  }
+}
+
+setInterval(() => {
+  if (typeof currentUid !== "undefined" && currentUid) {
+    listenOwnerWorkerEntries();
+  }
 }, 2500);    
   </script>
 </body>
