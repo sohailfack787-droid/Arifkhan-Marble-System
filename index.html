@@ -181,6 +181,19 @@
 <div class="card" id="ownerWorkerCodeCard">
   <h2>مزدوروں کے کوڈ بنائیں (پورٹل رسائی کے لیے)</h2>
   <p class="record-meta">ہر مزدور کو الگ کوڈ دیں تاکہ وہ اپنا کھاتا دیکھے اور روزانہ کے فٹ بھیجے۔</p>
+  <div style="margin-bottom:10px;">
+  <label style="display:block; margin-bottom:4px; font-weight:600;">
+    کونسے مشین والے مزدور کا کوڈ بنانا ہے؟
+  </label>
+  <select id="workerMachineSelect" onchange="handleWorkerMachineChange()"
+    style="width:100%; padding:8px; border-radius:8px; border:1px solid var(--border, #444); background:var(--card, #1e1e1e); color:inherit;">
+    <option value="">-- مشین منتخب کریں --</option>
+    <option value="vertical">ورٹیکل (Vertical)</option>
+    <option value="athara">اٹھارہ (Athara)</option>
+    <option value="section">سیکشن (Section)</option>
+    <option value="resize">ریسائز (Resize)</option>
+  </select>
+  </div>
   <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
     <input type="text" id="newWorkerCodeInput" placeholder="کوڈ (مثلاً: WRK-01)" style="text-transform:uppercase;" />
     <input type="text" id="newWorkerNameInput" placeholder="مزدور کا نام (مثلاً: پہلوان)" />
