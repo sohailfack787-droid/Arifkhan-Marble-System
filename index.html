@@ -1516,7 +1516,82 @@ setInterval(() => {
   if (typeof currentUid !== "undefined" && currentUid) {
     listenOwnerWorkerEntries();
   }
-}, 2500);    
+}, 2500); 
+    // مشین کے آپشن سلیکٹ کرنے پر خود بخود نام اور یونٹ لانے کا فنکشن
+window.handleWorkerMachineChange = function () {
+  const selectEl = document.getElementById("workerMachineSelect");
+  const nameEl = document.getElementById("newWorkerNameInput");
+  const unitEl = document.getElementById("newWorkerUnitInput");
+  const codeEl = document.getElementById("newWorkerCodeInput");
+
+  if (!selectEl) return;
+  const machineKey = selectEl.value;
+  if (!machineKey) return;
+
+  const machineMap = {
+    vertical: {
+      defaultName: "ورٹیکل مزدور",
+      unitText: "ورٹیکل (مشترکہ ٹھیکہ)",
+      codePrefix: "VRT-",
+      slotKeys: ["vert_ustad", "vert_helper"]
+    },
+    athara: {
+      defaultName: "اٹھارہ مزدور",
+      unitText: "اٹھارہ (مشترکہ ٹھیکہ)",
+      codePrefix: "ATH-",
+      slotKeys: ["athara_ustad", "athara_helper"]
+    },
+    section: {
+      defaultName: "سیکشن مزدور",
+      unitText: "سیکشن (Section)",
+      codePrefix: "SEC-",
+      slotKeys: ["section_1", "section_2"]
+    },
+    resize: {
+      defaultName: "ریسائز مزدور",
+      unitText: "ریسائز (Resize)",
+      codePrefix: "RSZ-",
+      slotKeys: ["resize_1", "resize_2"]
+    }
+  };
+
+  const info = machineMap[machineKey];
+  if (!info) return;
+
+  // اگر موجودہ فیکٹری ڈیٹا میں اس مشین کے لیے کوئی نام لکھا ہو تو وہ اٹھائیں، ورنہ ڈیفالٹ نام رکھیں
+  let autoName = info.defaultName;
+  try {
+    const factoryState =
+      window.currentFactoryData ||
+      window.factoryData ||
+      (typeof latestFactoryData !== "undefined" ? latestFactoryData : null);
+
+    if (factoryState) {
+      for (const sKey of info.slotKeys) {
+        const foundName =
+          factoryState[sKey]?.name ||
+          factoryState[sKey]?.workerName ||
+          factoryState.slots?.[sKey]?.name ||
+          factoryState.workers?.[sKey];
+        if (foundName && String(foundName).trim()) {
+          autoName = String(foundName).trim();
+          break;
+        }
+      }
+    }
+  } catch (_) {}
+
+  if (nameEl) {
+    nameEl.value = autoName;
+  }
+  if (unitEl) {
+    unitEl.value = info.unitText;
+  }
+  if (codeEl && !codeEl.value.trim()) {
+    const randNum = Math.floor(10 + Math.random() * 89);
+    codeEl.value = `${info.codePrefix}${randNum}`;
+  }
+};    
   </script>
 </body>
 </html>
