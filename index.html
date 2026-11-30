@@ -100,6 +100,64 @@
       <button type="submit" class="btn btn-full">نئی فیکٹری رجسٹر کریں (Sign Up)</button>
     </form><div style="margin-top:14px; display:flex; justify-content:center;"><div class="creator-badge"><img src="1795892523935.jpg" alt="عارف خان" /><span>عارف خان</span></div></div>    
   </div>
+  <!-- مزدور کوڈ سے کھاتہ کھولنے کا بٹن (لاگ ان باکس کے نیچے) -->
+<div id="workerEntryBox" class="auth-box" style="margin-top:14px;">
+  <h3 style="margin:0 0 8px; color:var(--accent); font-size:1.05rem;">مزدور پورٹل (اپنا کوڈ درج کریں)</h3>
+  <div style="display:flex; gap:8px;">
+    <input type="text" id="workerCodeInput" placeholder="مثلاً: WRK-01" style="flex:1; text-transform:uppercase;" />
+    <button type="button" class="btn" onclick="openWorkerPortal()">کھاتہ کھولیں</button>
+  </div>
+</div>
+
+<!-- مزدور کا اپنا کھاتہ اور آج کے فٹ بھیجنے کا ویو -->
+<div id="workerSection" class="container" style="display:none;">
+  <div class="header">
+    <div>
+      <h1 id="wkFactoryName">ماربل فیکٹری</h1>
+      <p id="wkHeaderSub">مزدور ذاتی کھاتہ و روزانہ فٹ انٹری</p>
+    </div>
+    <button type="button" class="btn-danger" onclick="closeWorkerPortal()">واپس جائیں</button>
+  </div>
+
+  <div class="card">
+    <h2 id="wkNameTitle">مزدور: ---</h2>
+    <p id="wkRoleBadge" style="color:var(--muted); margin:0 0 12px;">کوڈ: ---</p>
+    <div class="grid">
+      <div class="stat-box">
+        <div class="stat-label">موجودہ سائیکل کام</div>
+        <div class="stat-val" id="wkTotalWork">0 روپے</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">ایڈوانس کٹوتی</div>
+        <div class="stat-val" id="wkTotalAdvance">0 روپے</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">صافی بقایا</div>
+        <div class="stat-val" id="wkNetPay">0 روپے</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>آج کے فٹ بھیجیں (مالک کی منظوری کے لیے)</h2>
+    <form id="workerFootForm">
+      <div style="margin-bottom:10px;">
+        <label>آج کیے گئے فٹ</label>
+        <input type="number" id="wkFeetInput" min="1" step="0.5" placeholder="مثلاً: 120" required />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>تاریخ</label>
+        <input type="date" id="wkDateInput" required />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>مختصر نوٹ (اختیاری)</label>
+        <input type="text" id="wkNoteInput" placeholder="مثلاً: ورٹیکل / سیکشن کام" />
+      </div>
+      <button type="submit" class="btn btn-full">فٹ مالک کو بھیجیں</button>
+    </form>
+    <div id="wkPendingList" style="margin-top:14px;"></div>
+  </div>
+</div>  
 
   <div id="appSection" class="container" style="display:none;">
     <div class="header">
@@ -900,6 +958,96 @@
       await remove(ref(db, `${basePath()}/secretComplaints/${id}`));
       showToast("پیغام حذف کر دیا گیا۔");
     };
+    let activeWorker = null;
+
+window.openWorkerPortal = async function () {
+  const code = document.getElementById("workerCodeInput").value.trim().toUpperCase();
+  if (!code) return alert("براہ کرم اپنا مزدور کوڈ درج کریں۔");
+
+  try {
+    const codeSnap = await get(ref(db, `workerCodes/${code}`));
+    if (!codeSnap.exists()) {
+      return alert("غلط کوڈ! اپنے سپروائزر عارف خان سے درست کوڈ لیں۔");
+    }
+    const info = codeSnap.val();
+    activeWorker = { code, ...info };
+
+    document.getElementById("authSection").style.display = "none";
+    document.getElementById("workerEntryBox").style.display = "none";
+    document.getElementById("workerSection").style.display = "block";
+
+    document.getElementById("wkFactoryName").textContent = info.factoryName || "عارف خان ماربل فیکٹری";
+    document.getElementById("wkNameTitle").textContent = `مزدور: ${info.workerName}`;
+    document.getElementById("wkRoleBadge").textContent = `کوڈ: ${code} | یونٹ: ${info.unitLabel || "فیکٹری ورکر"}`;
+    document.getElementById("wkDateInput").value = new Date().toISOString().slice(0, 10);
+
+    // مزدور کا تازہ حساب پڑھنا
+    const summarySnap = await get(ref(db, `workerSummaries/${info.factoryUid}/${code}`));
+    const sum = summarySnap.exists() ? summarySnap.val() : { work: 0, advance: 0, net: 0 };
+    document.getElementById("wkTotalWork").textContent = `${Number(sum.work || 0).toLocaleString()} روپے`;
+    document.getElementById("wkTotalAdvance").textContent = `${Number(sum.advance || 0).toLocaleString()} روپے`;
+    document.getElementById("wkNetPay").textContent = `${Number(sum.net || 0).toLocaleString()} روپے`;
+
+    loadWorkerSentFeet();
+  } catch (err) {
+    alert("کوڈ چیک کرنے میں مسئلہ آیا: " + err.message);
+  }
+};
+
+window.closeWorkerPortal = function () {
+  activeWorker = null;
+  document.getElementById("workerSection").style.display = "none";
+  document.getElementById("authSection").style.display = "block";
+  document.getElementById("workerEntryBox").style.display = "block";
+};
+
+document.getElementById("workerFootForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!activeWorker) return;
+
+  const feet = parseFloat(document.getElementById("wkFeetInput").value);
+  const workDate = document.getElementById("wkDateInput").value;
+  const note = document.getElementById("wkNoteInput").value.trim();
+
+  if (!feet || feet <= 0) return alert("درست فٹ درج کریں۔");
+
+  const entryRef = push(ref(db, `pendingEntries/${activeWorker.factoryUid}`));
+  await set(entryRef, {
+    workerCode: activeWorker.code,
+    workerName: activeWorker.workerName,
+    slotKey: activeWorker.slotKey || "",
+    feet,
+    date: workDate,
+    note,
+    status: "pending",
+    createdAt: Date.now()
+  });
+
+  document.getElementById("wkFeetInput").value = "";
+  document.getElementById("wkNoteInput").value = "";
+  alert("آپ کے فٹ مالک کو منظوری کے لیے بھیج دیے گئے ہیں۔");
+  loadWorkerSentFeet();
+});
+
+async function loadWorkerSentFeet() {
+  if (!activeWorker) return;
+  const listEl = document.getElementById("wkPendingList");
+  const snap = await get(ref(db, `pendingEntries/${activeWorker.factoryUid}`));
+  if (!snap.exists()) {
+    listEl.innerHTML = `<p style="color:var(--muted);">ابھی تک کوئی فٹ انٹری نہیں بھیجی گئی۔</p>`;
+    return;
+  }
+  const all = Object.values(snap.val()).filter((x) => x.workerCode === activeWorker.code);
+  listEl.innerHTML = all.reverse().slice(0, 5).map((item) => `
+    <div class="record-item" style="margin-bottom:6px;">
+      <strong>${item.feet} فٹ</strong> — ${item.date}
+      <span style="float:left; color:${item.status === "approved" ? "#22c55e" : "#f59e0b"};">
+        ${item.status === "approved" ? "منظور شدہ" : "زیر التواء"}
+      </span>
+      ${item.note ? `<div style="font-size:0.82rem; color:var(--muted);">${item.note}</div>` : ""}
+    </div>
+  `).join("");
+    }    
   </script>
 </body>
 </html>
