@@ -510,13 +510,16 @@
         document.getElementById("authSection").style.display = "none";
         document.getElementById("appSection").style.display = "block";
         document.getElementById("entryDate").value = todayStr;
-        document.getElementById("rosterStartDate").value = todayStr;
+      document.getElementById("workerEntryBox").style.display = "none";
+document.getElementById("workerSection").style.display = "none";
+    document.getElementById("rosterStartDate").value = todayStr;
         bindFactoryData(user.uid);
       } else {
         currentUid = null;
         isUnlocked = false;
         document.getElementById("appSection").style.display = "none";
-        document.getElementById("authSection").style.display = "block";
+         document.getElementById("workerEntryBox").style.display = "block";
+    document.getElementById("authSection").style.display = "block";
       }
     });
 
