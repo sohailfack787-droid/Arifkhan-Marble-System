@@ -177,7 +177,29 @@
       <button type="button" class="tab-btn active" onclick="switchTab('production', this)">پروڈکشن و مزدور</button>
       <button type="button" class="tab-btn" onclick="switchTab('summary', this)">5 تاریخ و اجرت</button>
       <button type="button" class="tab-btn" onclick="switchTab('secret', this)">خفیہ شکایات</button>
-    </div>
+    </div><!-- 1. مزدور کوڈ بنانے اور محفوظ کرنے کا کارڈ -->
+<div class="card" id="ownerWorkerCodeCard">
+  <h2>مزدوروں کے کوڈ بنائیں (پورٹل رسائی کے لیے)</h2>
+  <p class="record-meta">ہر مزدور کو الگ کوڈ دیں تاکہ وہ اپنا کھاتا دیکھے اور روزانہ کے فٹ بھیجے۔</p>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+    <input type="text" id="newWorkerCodeInput" placeholder="کوڈ (مثلاً: WRK-01)" style="text-transform:uppercase;" />
+    <input type="text" id="newWorkerNameInput" placeholder="مزدور کا نام (مثلاً: پہلوان)" />
+  </div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+    <input type="text" id="newWorkerUnitInput" placeholder="یونٹ / کام (مثلاً: ورٹیکل + اٹھارہ)" />
+    <input type="number" id="newWorkerRateInput" min="0" step="0.5" placeholder="فی فٹ ریٹ (اختیاری)" />
+  </div>
+  <button type="button" class="btn btn-full" onclick="saveWorkerAccessCode()">مزدور کوڈ محفوظ کریں</button>
+  <div id="ownerWorkerCodesList" style="margin-top:12px;"></div>
+</div>
+
+<!-- 2. مزدوروں کے بھیجے گئے فٹ اور "ایڈ" بٹن کا کارڈ -->
+<div class="card" id="ownerPendingFeetCard">
+  <h2>مزدوروں کے بھیجے گئے فٹ (منظوری کے لیے)</h2>
+  <p class="record-meta">فٹ چیک کریں اور ٹھیک ہوں تو "ایڈ کریں" دبا کر مزدور کے کھاتے میں شامل کریں۔</p>
+  <div id="ownerPendingFeetList"></div>
+</div>
+    
 
     <div id="tab-production" class="panel active">
       <div class="card">
@@ -1050,7 +1072,161 @@ async function loadWorkerSentFeet() {
       ${item.note ? `<div style="font-size:0.82rem; color:var(--muted);">${item.note}</div>` : ""}
     </div>
   `).join("");
-    }    
+    } 
+    // مالک کے لیے مزدور کوڈ محفوظ کرنے اور لوڈ کرنے کا فنکشن
+window.saveWorkerAccessCode = async function () {
+  if (!currentUid) return alert("پہلے فیکٹری اکاؤنٹ میں لاگ ان کریں۔");
+
+  const code = document.getElementById("newWorkerCodeInput").value.trim().toUpperCase();
+  const workerName = document.getElementById("newWorkerNameInput").value.trim();
+  const unitLabel = document.getElementById("newWorkerUnitInput").value.trim() || "ماربل ورکر";
+  const ratePerFoot = parseFloat(document.getElementById("newWorkerRateInput").value) || 0;
+
+  if (!code || !workerName) {
+    return alert("براہ کرم مزدور کا کوڈ اور نام دونوں درج کریں۔");
+  }
+
+  const factoryNameEl = document.getElementById("headerFactoryName");
+  const factoryName = factoryNameEl ? factoryNameEl.textContent.trim() : "عارف خان ماربل فیکٹری";
+
+  await set(ref(db, `workerCodes/${code}`), {
+    factoryUid: currentUid,
+    factoryName,
+    workerName,
+    unitLabel,
+    ratePerFoot,
+    updatedAt: Date.now()
+  });
+
+  document.getElementById("newWorkerCodeInput").value = "";
+  document.getElementById("newWorkerNameInput").value = "";
+  document.getElementById("newWorkerUnitInput").value = "";
+  document.getElementById("newWorkerRateInput").value = "";
+
+  alert(`مزدور "${workerName}" کے لیے کوڈ ${code} محفوظ ہو گیا۔`);
+  loadOwnerWorkerData();
+};
+
+// مالک کے ڈیش بورڈ میں کوڈز اور زیر التواء فٹ انٹریاں دکھانا
+async function loadOwnerWorkerData() {
+  if (!currentUid) return;
+
+  // 1. کوڈز کی فہرست
+  const codesBox = document.getElementById("ownerWorkerCodesList");
+  if (codesBox) {
+    const snap = await get(ref(db, "workerCodes"));
+    if (!snap.exists()) {
+      codesBox.innerHTML = `<p style="color:var(--muted);">ابھی کوئی مزدور کوڈ نہیں بنایا گیا۔</p>`;
+    } else {
+      const mine = Object.entries(snap.val())
+        .filter(([, val]) => val.factoryUid === currentUid);
+      codesBox.innerHTML = mine.length
+        ? mine.map(([code, val]) => `
+            <div class="record-item" style="margin-bottom:6px;">
+              <strong>${val.workerName}</strong> — کوڈ: <span style="color:var(--accent);">${code}</span>
+              <div style="font-size:0.82rem; color:var(--muted);">
+                ${val.unitLabel || ""}${val.ratePerFoot ? ` | ریٹ: ${val.ratePerFoot} روپے/فٹ` : ""}
+              </div>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted);">اس فیکٹری کے لیے ابھی کوئی کوڈ محفوظ نہیں۔</p>`;
+    }
+  }
+
+  // 2. پینڈنگ فٹ انٹریاں + "ایڈ کریں" بٹن
+  const pendingBox = document.getElementById("ownerPendingFeetList");
+  if (pendingBox) {
+    const pSnap = await get(ref(db, `pendingEntries/${currentUid}`));
+    if (!pSnap.exists()) {
+      pendingBox.innerHTML = `<p style="color:var(--muted);">منظوری کے لیے کوئی نیا فٹ نہیں آیا۔</p>`;
+      return;
+    }
+
+    const entries = Object.entries(pSnap.val())
+      .filter(([, item]) => item.status === "pending")
+      .reverse();
+
+    if (!entries.length) {
+      pendingBox.innerHTML = `<p style="color:var(--muted);">تمام بھیجے گئے فٹ چیک کیے جا چکے ہیں۔</p>`;
+      return;
+    }
+
+    pendingBox.innerHTML = entries.map(([entryId, item]) => `
+      <div class="record-item" style="margin-bottom:8px; padding:10px;">
+        <div>
+          <strong>${item.workerName}</strong> (${item.workerCode}) —
+          <strong style="color:var(--accent);">${item.feet} فٹ</strong>
+          <span style="font-size:0.82rem; color:var(--muted);">(${item.date || ""})</span>
+        </div>
+        ${item.note ? `<div style="font-size:0.85rem; color:var(--muted); margin:4px 0;">${item.note}</div>` : ""}
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="btn" style="padding:6px 14px;"
+            onclick="approveWorkerFeet('${entryId}', '${item.workerCode}', ${Number(item.feet) || 0})">
+            ایڈ کریں
+          </button>
+          <button type="button" class="btn-danger" style="padding:6px 12px;"
+            onclick="rejectWorkerFeet('${entryId}')">
+            رد کریں
+          </button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+// "ایڈ کریں" بٹن دبانے پر فٹ مزدور کے کھاتے میں جمع کرنا
+window.approveWorkerFeet = async function (entryId, workerCode, feet) {
+  if (!currentUid) return;
+
+  const codeSnap = await get(ref(db, `workerCodes/${workerCode}`));
+  const rate = codeSnap.exists() ? (Number(codeSnap.val().ratePerFoot) || 0) : 0;
+  const addedAmount = feet * rate;
+
+  const sumRef = ref(db, `workerSummaries/${currentUid}/${workerCode}`);
+  const sumSnap = await get(sumRef);
+  const currentSum = sumSnap.exists()
+    ? sumSnap.val()
+    : { feet: 0, work: 0, advance: 0, net: 0 };
+
+  const newFeet = (Number(currentSum.feet) || 0) + feet;
+  const newWork = (Number(currentSum.work) || 0) + addedAmount;
+  const advance = Number(currentSum.advance) || 0;
+  const newNet = newWork - advance;
+
+  await set(sumRef, {
+    feet: newFeet,
+    work: newWork,
+    advance,
+    net: newNet,
+    lastUpdated: Date.now()
+  });
+
+  await update(ref(db, `pendingEntries/${currentUid}/${entryId}`), {
+    status: "approved",
+    approvedAt: Date.now()
+  });
+
+  alert(`${feet} فٹ مزدور کے کھاتے میں ایڈ ہو گئے ہیں۔`);
+  loadOwnerWorkerData();
+};
+
+// غلط انٹری رد کرنا
+window.rejectWorkerFeet = async function (entryId) {
+  if (!currentUid) return;
+  await update(ref(db, `pendingEntries/${currentUid}/${entryId}`), {
+    status: "rejected",
+    rejectedAt: Date.now()
+  });
+  loadOwnerWorkerData();
+};
+
+// لاگ ان ہونے کے بعد مالک کا پینڈنگ ڈیٹا خود بخود لوڈ کرنا
+const _origLoadOwnerAfterAuth = window.loadOwnerWorkerData;
+setTimeout(() => {
+  if (typeof currentUid !== "undefined" && currentUid) {
+    loadOwnerWorkerData();
+  }
+}, 1500);  
   </script>
 </body>
 </html>
