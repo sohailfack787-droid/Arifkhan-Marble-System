@@ -1226,7 +1226,88 @@ setTimeout(() => {
   if (typeof currentUid !== "undefined" && currentUid) {
     loadOwnerWorkerData();
   }
-}, 1500);  
+}, 1500); 
+    function listenOwnerWorkerEntries() {
+  if (!currentUid) return;
+
+  const codesBox = document.getElementById("ownerWorkerCodesList");
+  if (codesBox) {
+    onValue(ref(db, "workerCodes"), (snap) => {
+      if (!snap.exists()) {
+        codesBox.innerHTML = `<p style="color:var(--muted);">ابھی کوئی مزدور کوڈ نہیں بنایا گیا۔</p>`;
+        return;
+      }
+
+      const mine = Object.entries(snap.val())
+        .filter(([, val]) => val && val.factoryUid === currentUid);
+
+      codesBox.innerHTML = mine.length
+        ? mine.map(([code, val]) => `
+            <div class="record-item" style="margin-bottom:6px;">
+              <strong>${val.workerName || code}</strong> — کوڈ: <span style="color:var(--accent);">${code}</span>
+              <div style="font-size:0.82rem; color:var(--muted);">
+                ${val.unitLabel || ""}${val.ratePerFoot ? ` | ریٹ: ${val.ratePerFoot} روپے/فٹ` : ""}
+              </div>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted);">اس فیکٹری کے لیے ابھی کوئی کوڈ محفوظ نہیں۔</p>`;
+    });
+  }
+
+  const pendingBox =
+    document.getElementById("ownerPendingFeetList") ||
+    document.getElementById("pendingFeetList") ||
+    document.getElementById("workerPendingList");
+
+  if (pendingBox) {
+    onValue(ref(db, `pendingEntries/${currentUid}`), (pSnap) => {
+      if (!pSnap.exists()) {
+        pendingBox.innerHTML = `<p style="color:var(--muted);">منظوری کے لیے کوئی نیا فٹ نہیں آیا۔</p>`;
+        return;
+      }
+
+      const entries = Object.entries(pSnap.val())
+        .filter(([, item]) => item && (!item.status || item.status === "pending"))
+        .reverse();
+
+      if (!entries.length) {
+        pendingBox.innerHTML = `<p style="color:var(--muted);">تمام بھیجے گئے فٹ چیک کیے جا چکے ہیں۔</p>`;
+        return;
+      }
+
+      pendingBox.innerHTML = entries.map(([entryId, item]) => `
+        <div class="record-item" style="margin-bottom:8px; padding:10px;">
+          <div>
+            <strong>${item.workerName || "مزدور"}</strong> (${item.workerCode || ""}) —
+            <strong style="color:var(--accent);">${item.feet} فٹ</strong>
+            <span style="font-size:0.82rem; color:var(--muted);">(${item.date || ""})</span>
+          </div>
+          ${item.note ? `<div style="font-size:0.85rem; color:var(--muted); margin:4px 0;">${item.note}</div>` : ""}
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button type="button" class="btn" style="padding:6px 14px;"
+              onclick="approveWorkerFeet('${entryId}', '${item.workerCode}', ${Number(item.feet) || 0})">
+              ایڈ کریں
+            </button>
+            <button type="button" class="btn-danger" style="padding:6px 12px;"
+              onclick="rejectWorkerFeet('${entryId}')">
+              رد کریں
+            </button>
+          </div>
+        </div>
+      `).join("");
+    });
+  }
+
+  if (typeof loadOwnerWorkerData === "function") {
+    loadOwnerWorkerData();
+  }
+}
+
+setInterval(() => {
+  if (typeof currentUid !== "undefined" && currentUid) {
+    listenOwnerWorkerEntries();
+  }
+}, 2500);    
   </script>
 </body>
 </html>
