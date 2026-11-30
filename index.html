@@ -1630,7 +1630,57 @@ setTimeout(() => {
       }
     });
   }
-}, 500);
+}, 500);(function () {
+  const emailEl =
+    document.getElementById("loginEmail") ||
+    document.querySelector('input[type="email"]');
+  const passEl =
+    document.getElementById("loginPassword") ||
+    document.querySelector('input[type="password"]');
+  const loginForm = emailEl ? emailEl.closest("form") : document.getElementById("loginForm");
+
+  if (loginForm) {
+    loginForm.addEventListener("reset", (e) => {
+      e.preventDefault();
+    });
+  }
+
+  const loginBtn =
+    document.getElementById("loginBtn") ||
+    Array.from(document.querySelectorAll("button")).find((b) =>
+      b.textContent.includes("لاگ ان")
+    );
+
+  if (loginBtn && loginBtn.getAttribute("type") !== "button") {
+    loginBtn.setAttribute("type", "button");
+  }
+
+  if (
+    loginBtn &&
+    !loginBtn.dataset.directLoginBound &&
+    typeof signInWithEmailAndPassword === "function" &&
+    typeof auth !== "undefined"
+  ) {
+    loginBtn.dataset.directLoginBound = "1";
+    loginBtn.addEventListener("click", async function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const email = emailEl ? emailEl.value.trim() : "";
+      const password = passEl ? passEl.value : "";
+
+      if (!email || !password) {
+        return alert("براہ کرم ای میل ایڈریس اور پاس ورڈ درج کریں۔");
+      }
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        alert("لاگ ان میں مسئلہ آیا: " + err.message);
+      }
+    });
+  }
+})();
   </script>
 </body>
 </html>
