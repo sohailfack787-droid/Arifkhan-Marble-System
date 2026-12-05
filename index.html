@@ -1604,83 +1604,95 @@ window.handleWorkerMachineChange = function () {
     const randNum = Math.floor(10 + Math.random() * 89);
     codeEl.value = `${info.codePrefix}${randNum}`;
   }
-};   // اگر لاگ ان بٹن یا فارم کسی syntax ایرر کی وجہ سے رک جائے تو صاف ایرر دکھانا
-window.addEventListener("error", function (event) {
+  window.addEventListener("error", function (event) {
   console.error("JS Error:", event.message, "Line:", event.lineno);
+  alert("کوڈ میں ایرر (لائن " + event.lineno + "): " + event.message);
 });
 
-setTimeout(() => {
-  const loginForm = document.getElementById("loginForm");
-  const emailEl = document.getElementById("loginEmail") || document.querySelector('input[type="email"]');
-  const passEl = document.getElementById("loginPassword") || document.querySelector('input[type="password"]');
-
-  if (loginForm && !loginForm.dataset.safeBound && typeof signInWithEmailAndPassword === "function" && typeof auth !== "undefined") {
-    loginForm.dataset.safeBound = "1";
-    loginForm.addEventListener("submit", async function (e) {
-      e.preventDefault();
-      const email = emailEl ? emailEl.value.trim() : "";
-      const password = passEl ? passEl.value : "";
-      if (!email || !password) {
-        return alert("براہ کرم ای میل ایڈریس اور پاس ورڈ درج کریں۔");
-      }
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (err) {
-        alert("لاگ ان میں مسئلہ آیا: " + err.message);
-      }
-    });
-  }
-}, 500);(function () {
+(function () {
   const emailEl =
     document.getElementById("loginEmail") ||
     document.querySelector('input[type="email"]');
   const passEl =
     document.getElementById("loginPassword") ||
     document.querySelector('input[type="password"]');
-  const loginForm = emailEl ? emailEl.closest("form") : document.getElementById("loginForm");
+  const loginForm =
+    document.getElementById("loginForm") ||
+    (emailEl ? emailEl.closest("form") : null);
+  const loginBtn =
+    document.getElementById("loginBtn") ||
+    Array.from(document.querySelectorAll("button")).find((b) =>
+      b.textContent.includes("لاگ ان کریں")
+    );
+
+  let keepEmail = "";
+  let keepPass = "";
+
+  if (emailEl) {
+    emailEl.addEventListener("input", () => {
+      keepEmail = emailEl.value;
+    });
+    emailEl.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (keepEmail && !emailEl.value) {
+          emailEl.value = keepEmail;
+        }
+      }, 60);
+    });
+  }
+
+  if (passEl) {
+    passEl.addEventListener("input", () => {
+      keepPass = passEl.value;
+    });
+    passEl.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (keepPass && !passEl.value) {
+          passEl.value = keepPass;
+        }
+      }, 60);
+    });
+  }
 
   if (loginForm) {
     loginForm.addEventListener("reset", (e) => {
       e.preventDefault();
     });
-  }
-
-  const loginBtn =
-    document.getElementById("loginBtn") ||
-    Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent.includes("لاگ ان")
-    );
-
-  if (loginBtn && loginBtn.getAttribute("type") !== "button") {
-    loginBtn.setAttribute("type", "button");
-  }
-
-  if (
-    loginBtn &&
-    !loginBtn.dataset.directLoginBound &&
-    typeof signInWithEmailAndPassword === "function" &&
-    typeof auth !== "undefined"
-  ) {
-    loginBtn.dataset.directLoginBound = "1";
-    loginBtn.addEventListener("click", async function (e) {
+    loginForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      e.stopPropagation();
-
-      const email = emailEl ? emailEl.value.trim() : "";
-      const password = passEl ? passEl.value : "";
-
-      if (!email || !password) {
-        return alert("براہ کرم ای میل ایڈریس اور پاس ورڈ درج کریں۔");
-      }
-
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (err) {
-        alert("لاگ ان میں مسئلہ آیا: " + err.message);
-      }
     });
   }
-})();
+
+  if (loginBtn) {
+    loginBtn.setAttribute("type", "button");
+    if (
+      !loginBtn.dataset.cleanLoginBound &&
+      typeof signInWithEmailAndPassword === "function" &&
+      typeof auth !== "undefined"
+    ) {
+      loginBtn.dataset.cleanLoginBound = "1";
+      loginBtn.addEventListener("click", async function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const email = (emailEl ? emailEl.value : keepEmail).trim();
+        const password = passEl ? passEl.value : keepPass;
+
+        if (!email || !password) {
+          return alert("براہ کرم ای میل اور پاس ورڈ درج کریں۔");
+        }
+
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          keepEmail = "";
+          keepPass = "";
+        } catch (err) {
+          alert("لاگ ان میں مسئلہ آیا: " + err.message);
+        }
+      });
+    }
+  }
+})();  
   </script>
 </body>
 </html>
