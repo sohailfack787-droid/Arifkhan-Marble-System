@@ -1314,13 +1314,7 @@ setTimeout(() => {
   if (typeof loadOwnerWorkerData === "function") {
     loadOwnerWorkerData();
   }
-}
-
-setInterval(() => {
-  if (typeof currentUid !== "undefined" && currentUid) {
-    listenOwnerWorkerEntries();
-  }
-}, 2500); // رول/یونٹ کے حساب سے کیٹیگری طے کرنا: joint (ورٹیکل+اٹھارہ)، resize (ریسائز)، section (سیکشن)
+    // رول/یونٹ کے حساب سے کیٹیگری طے کرنا: joint (ورٹیکل+اٹھارہ)، resize (ریسائز)، section (سیکشن)
 function detectWorkerCategory(unitLabel = "") {
   const text = String(unitLabel).toLowerCase();
   if (
