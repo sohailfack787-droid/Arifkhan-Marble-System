@@ -361,6 +361,12 @@
   </script>
 
   <script type="module">
+    window.addEventListener("error", function (e) {
+  alert("JS ایرر (لائن " + e.lineno + "): " + e.message);
+});
+window.addEventListener("unhandledrejection", function (e) {
+  alert("Firebase/Promise ایرر: " + (e.reason && e.reason.message ? e.reason.message : e.reason));
+});
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import { getDatabase, ref, push, onValue, remove, update, set, get, off } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
     import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
